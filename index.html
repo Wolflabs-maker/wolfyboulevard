@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLFIFY | Green Day Experience</title>
+    <link href="https://fonts.googleapis.com/css2?family=Circular+Std:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #121212;
+            --bg-card: #181818;
+            --bg-card-hover: #282828;
+            --accent-green: #1DB954; /* Spotify Green base */
+            --gd-green: #00ff55;      /* Green Day Neon */
+            --gd-red: #ff3333;        /* Punk Red */
+            --text-main: #FFFFFF;
+            --text-sub: #B3B3B3;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            /* Dynamic Gradient Background */
+            background: linear-gradient(180deg, rgba(0,255,85,0.15) 0%, rgba(18,18,18,1) 40%);
+        }
+
+        /* --- LAYOUT GRID --- */
+        .app-container {
+            display: flex;
+            flex: 1;
+            height: calc(100% - 90px); /* Minus player bar */
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR (Desktop) --- */
+        .sidebar {
+            width: 240px;
+            background: #000;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .brand-logo {
+            color: var(--text-main);
+            font-weight: 900;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .brand-logo span { color: var(--gd-green); }
+
+        .nav-item {
+            color: var(--text-sub);
+            text-decoration: none;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px;
+            border-radius: 4px;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text-main);
+            background: var(--bg-card-hover);
+        }
+
+        .nav-icon { width: 24px; height: 24px; fill: currentColor; }
+
+        /* --- MAIN CONTENT --- */
+        .main-view {
+            flex: 1;
+            background: rgba(18, 18, 18, 0.8);
+            margin: 8px 8px 0 0;
+            border-radius: 8px 8px 0 0;
+            overflow-y: auto;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        /* --- SECTIONS --- */
+        .section { display: none; padding: 32px; animation: fadeIn 0.5s ease; }
+        .section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* HERO HEADER */
+        .hero-header {
+            display: flex;
+            align-items: flex-end;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .album-art {
+            width: 232px;
+            height: 232px;
+            background: #333;
+            box-shadow: 0 4px 60px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            background: linear-gradient(45deg, #111, #222);
+            border: 1px solid #444;
+            position: relative;
+        }
+        
+        .album-art::after {
+            content: "💣"; /* Green Day grenade vibe */
+            position: absolute;
+            font-size: 5rem;
+        }
+
+        .hero-info h4 { font-size: 0.875rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+        .hero-info h1 { font-size: 4rem; font-weight: 900; margin-bottom: 16px; line-height: 1; letter-spacing: -2px; }
+        .hero-info p { color: var(--text-sub); font-size: 0.875rem; font-weight: 600; }
+        .verified-badge { color: #3d91f4; margin-right: 5px; }
+
+        /* --- LYRICS LAB --- */
+        .lyrics-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .lyric-line {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 24px;
+            line-height: 1.4;
+            transition: 0.3s;
+            cursor: default;
+        }
+
+        .lyric-line.active {
+            color: var(--text-main);
+            font-size: 2rem;
+        }
+
+        .gap-container {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            padding: 0 5px;
+            vertical-align: middle;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .gap-btn {
+            background: transparent;
+            border: 1px solid var(--text-sub);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .gap-btn:hover { border-color: var(--text-main); transform: scale(1.05); }
+        .gap-btn.correct { background: var(--gd-green); color: #000; border-color: var(--gd-green); }
+        .gap-btn.wrong { background: var(--gd-red); border-color: var(--gd-red); animation: shake 0.4s; }
+
+        /* --- SPEED DRILL MODE --- */
+        .drill-arena {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            position: relative;
+        }
+
+        .drill-progress-container {
+            width: 300px;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .drill-progress-bar {
+            height: 100%;
+            background: var(--gd-green);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .flash-card {
+            width: 400px;
+            min-height: 320px;
+            background: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: absolute;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .flash-card.exit-left { transform: translateX(-100vw) rotate(-20deg); opacity: 0; }
+        .flash-card.exit-right { transform: translateX(100vw) rotate(20deg); opacity: 0; }
+        .flash-card.enter { transform: scale(0.8) translateY(50px); opacity: 0; }
+
+        .card-category {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gd-green);
+            margin-bottom: 20px;
+            font-weight: 900;
+        }
+
+        .card-question {
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 40px;
+            line-height: 1.3;
+        }
+
+        .card-options { display: flex; gap: 15px; width: 100%; }
+
+        .card-btn {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .card-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+
+        .card-feedback-panel {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .feedback-title { font-size: 1.5rem; font-weight: 900; margin-bottom: 10px; text-transform: uppercase; }
+        .feedback-desc { color: var(--text-sub); font-size: 0.9rem; margin-bottom: 25px; text-align: center; }
+
+        .next-btn {
+            background: var(--text-main);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.2s;
+            width: 100%;
+        }
+
+        .next-btn:hover { transform: scale(1.05); background: var(--gd-green); }
+
+        .flash-card.success-state { border: 2px solid var(--gd-green); background: rgba(0, 255, 85, 0.1); }
+        .flash-card.error-state { border: 2px solid var(--gd-red); background: rgba(255, 51, 51, 0.1); }
+
+        .drill-home { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; }
+        
+        .start-drill-btn {
+            background: var(--gd-green);
+            color: black;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 20px;
+        }
+        
+        .start-drill-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(0,255,85,0.4); }
+
+        /* --- SPEAKING STUDIO (Updated) --- */
+        .speaking-arena {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            text-align: center;
+            position: relative;
+        }
+
+        .topic-card {
+            width: 80%;
+            max-width: 500px;
+            background: linear-gradient(135deg, rgba(30,30,30,0.95), rgba(10,10,10,0.98));
+            border: 1px solid var(--gd-green);
+            box-shadow: 0 0 30px rgba(0, 255, 85, 0.1);
+            border-radius: 16px;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 320px;
+            transition: transform 0.3s ease;
+        }
+        
+        .topic-label {
+            color: var(--gd-green);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.8rem;
+            margin-bottom: 25px;
+            font-weight: 900;
+            border: 1px solid var(--gd-green);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        .topic-question {
+            font-size: 2.2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .topic-hint {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            margin-top: 15px;
+            font-style: italic;
+        }
+
+        .topic-nav {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+            margin-top: 30px;
+            align-items: center;
+        }
+        
+        .topic-counter {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .nav-arrow-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-arrow-btn:hover {
+            background: var(--gd-green);
+            color: black;
+            border-color: var(--gd-green);
+            transform: scale(1.1);
+        }
+
+        /* --- PLAYER BAR --- */
+        .player-bar {
+            height: 90px;
+            background: #181818;
+            border-top: 1px solid #282828;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        .track-info { display: flex; align-items: center; gap: 14px; width: 30%; }
+        .track-art-small { width: 56px; height: 56px; background: #333; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; }
+        .track-text { display: flex; flex-direction: column; justify-content: center; }
+        .track-title { color: var(--text-main); font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+        .track-artist { color: var(--text-sub); font-size: 0.75rem; }
+
+        .player-controls { display: flex; flex-direction: column; align-items: center; width: 40%; gap: 8px; }
+        .control-btns { display: flex; gap: 20px; align-items: center; }
+        .play-btn { background: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .play-btn:hover { transform: scale(1.05); }
+
+        .progress-container { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--text-sub); font-size: 0.7rem; }
+        .progress-bar { flex: 1; height: 4px; background: #535353; border-radius: 2px; position: relative; }
+        .progress-fill { width: 30%; height: 100%; background: var(--text-main); border-radius: 2px; }
+        .progress-bar:hover .progress-fill { background: var(--gd-green); }
+
+        /* --- MOBILE RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; height: calc(100vh - 140px); }
+            .sidebar {
+                position: fixed;
+                bottom: 0;
+                width: 100%;
+                height: 60px;
+                flex-direction: row;
+                padding: 0;
+                justify-content: space-around;
+                background: rgba(18,18,18,0.95);
+                z-index: 200;
+                border-top: 1px solid rgba(255,255,255,0.1);
+            }
+            .brand-logo { display: none; }
+            .nav-item { flex-direction: column; gap: 4px; font-size: 0.6rem; padding: 10px 0; background: none !important; }
+            .nav-icon { width: 20px; height: 20px; }
+            
+            .main-view { margin: 0; border-radius: 0; height: 100%; padding-bottom: 80px; }
+            .player-bar { position: fixed; bottom: 60px; width: 100%; height: 60px; padding: 0 10px; }
+            .hero-header { flex-direction: column; align-items: center; text-align: center; }
+            .hero-info h1 { font-size: 2.5rem; }
+            .progress-container { display: none; } 
+            .lyric-line { font-size: 1.4rem; }
+            .flash-card { width: 90%; height: auto; padding: 30px 20px; }
+            
+            .topic-card { width: 90%; padding: 30px 20px; }
+            .topic-question { font-size: 1.5rem; }
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+            100% { transform: translateX(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="brand-logo">
+                <span style="font-size: 2rem;">🐺</span> WOLFIFY
+            </div>
+            
+            <a class="nav-item active" onclick="showSection('home', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12.5 3.247a1 1 0 0 0-1 0L4 7.577V20h4.5v-6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v6H20V7.577l-7.5-4.33zm-2-1.732a3 3 0 0 1 3 0l7.5 4.33a2 2 0 0 1 1 1.732V21a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-6h-3v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.577a2 2 0 0 1 1-1.732l7.5-4.33z"/></svg>
+                Home
+            </a>
+            <a class="nav-item" onclick="showSection('lyrics', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM1 12C1 5.925 5.925 1 12 1s11 4.925 11 11-4.925 11-11 11S1 18.075 1 12zm8.5 2h7a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-7a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5z"/></svg>
+                Lyrics Lab
+            </a>
+            <a class="nav-item" onclick="showSection('drills', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 15H2v-1.5h14V15zm0-4.5H2V9h14v1.5zm5.07-6.75l-5.07 5.07-2.57-2.57-1.06 1.06 3.63 3.63 6.13-6.13-1.06-1.06z"/></svg>
+                Speed Drills
+            </a>
+            <a class="nav-item" onclick="showSection('speaking', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm0 13c3.53 0 6.42-2.6 6.93-6H20.9a7.97 7.97 0 0 1-7.9 7 7.98 7.98 0 0 1-7.9-7h1.96c.52 3.4 3.41 6 6.94 6z"/></svg>
+                Discussion
+            </a>
+        </nav>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-view">
+            
+            <!-- HOME SECTION -->
+            <div id="home" class="section active">
+                <div class="hero-header">
+                    <div class="album-art"></div>
+                    <div class="hero-info">
+                        <h4><span class="verified-badge">✓</span> Verified Artist</h4>
+                        <h1>Green Day</h1>
+                        <p>1,234,567 monthly learners</p>
+                    </div>
+                </div>
+
+                <div class="grid-cards">
+                    <div class="drill-card" onclick="showSection('lyrics', document.querySelectorAll('.nav-item')[1])">
+                        <div class="drill-icon">📝</div>
+                        <div class="drill-title">Lyrics Mode</div>
+                        <div class="drill-desc">Listen to "Boulevard of Broken Dreams" and fill in the missing verbs.</div>
+                    </div>
+                    <div class="drill-card" onclick="showSection('drills', document.querySelectorAll('.nav-item')[2])">
+                        <div class="drill-icon">⚡</div>
+                        <div class="drill-title">Speed Drills</div>
+                        <div class="drill-desc">30 Rapid-fire questions to master the Simple Present.</div>
+                    </div>
+                    <div class="drill-card" onclick="showSection('speaking', document.querySelectorAll('.nav-item')[3])">
+                        <div class="drill-icon">🗣️</div>
+                        <div class="drill-title">Discussion Deck</div>
+                        <div class="drill-desc">Teacher Mode: 8 Cards for class conversation.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LYRICS LAB SECTION -->
+            <div id="lyrics" class="section">
+                <div class="hero-header" style="margin-bottom: 20px;">
+                    <div class="hero-info">
+                        <h4>Interactive Lyrics</h4>
+                        <h1>Boulevard of Broken Dreams</h1>
+                        <p style="color: var(--gd-green);">Click the correct verb to continue</p>
+                    </div>
+                </div>
+
+                <div class="lyrics-container">
+                    <div class="lyric-line active" id="line-1">
+                        I <div class="gap-container" id="gap-1">
+                            <button class="gap-btn" onclick="checkLyric(1, 'WALKS', false)">WALKS</button>
+                            <button class="gap-btn" onclick="checkLyric(1, 'WALK', true)">WALK</button>
+                        </div> a lonely road...
+                    </div>
+                    
+                    <div class="lyric-line" id="line-2" style="opacity: 0.3;">
+                        The only one that I have ever known.
+                    </div>
+
+                    <div class="lyric-line" id="line-3" style="opacity: 0.3;">
+                        Don't <div class="gap-container" id="gap-3" style="display:none;">
+                            <button class="gap-btn" onclick="checkLyric(3, 'KNOW', true)">KNOW</button>
+                            <button class="gap-btn" onclick="checkLyric(3, 'KNOWS', false)">KNOWS</button>
+                        </div> where it goes...
+                    </div>
+
+                    <div class="lyric-line" id="line-4" style="opacity: 0.3;">
+                        But it's home to me, and I <div class="gap-container" id="gap-4" style="display:none;">
+                            <button class="gap-btn" onclick="checkLyric(4, 'WALKS', false)">WALKS</button>
+                            <button class="gap-btn" onclick="checkLyric(4, 'WALK', true)">WALK</button>
+                        </div> alone.
+                    </div>
+
+                    <div class="lyric-line" id="line-5" style="opacity: 0.3; margin-top: 40px; color: var(--gd-green);">
+                        My shadow's the only one that <div class="gap-container" id="gap-5" style="display:none;">
+                            <button class="gap-btn" onclick="checkLyric(5, 'WALKS', true)">WALKS</button>
+                            <button class="gap-btn" onclick="checkLyric(5, 'WALK', false)">WALK</button>
+                        </div> beside me.
+                    </div>
+                    
+                    <div id="lyrics-feedback" style="margin-top:20px; color: var(--gd-green); font-weight: bold; height: 20px;"></div>
+                </div>
+            </div>
+
+            <!-- SPEED DRILLS SECTION -->
+            <div id="drills" class="section">
+                <div class="hero-header">
+                    <div class="hero-info">
+                        <h4>Grammar Workout</h4>
+                        <h1>Speed Drills</h1>
+                        <p>30 Questions • Rapid Fire</p>
+                    </div>
+                </div>
+
+                <div id="drill-start" class="drill-home">
+                    <div style="font-size: 4rem;">⚡</div>
+                    <h2>Ready to rock?</h2>
+                    <p style="color: #888; margin-top: 10px;">Test your reflexes on the Simple Present.</p>
+                    <button class="start-drill-btn" onclick="startDrills()">START DRILL</button>
+                </div>
+
+                <div id="drill-game" class="drill-arena" style="display: none;">
+                    
+                    <div style="display: flex; justify-content: space-between; width: 300px; color: #888; font-size: 0.8rem; margin-bottom: 5px;">
+                        <span>Progress</span>
+                        <span id="score-display">0/30</span>
+                    </div>
+                    <div class="drill-progress-container">
+                        <div class="drill-progress-bar" id="drill-bar"></div>
+                    </div>
+
+                    <div id="card-stage" style="position: relative; width: 400px; height: 320px; display: flex; justify-content: center; align-items: center;">
+                        <!-- Cards injected here via JS -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SPEAKING / DISCUSSION SECTION (UPDATED) -->
+            <div id="speaking" class="section">
+                 <div class="hero-header">
+                    <div class="hero-info">
+                        <h4>Classroom Mode</h4>
+                        <h1>Discussion Deck</h1>
+                        <p>8 Conversation Starters</p>
+                    </div>
+                </div>
+
+                 <div class="speaking-arena">
+                    
+                    <div class="topic-card" id="topic-card-display">
+                        <div class="topic-label">Question 1</div>
+                        <div class="topic-question" id="topic-text">Do you walk alone in your city?</div>
+                        <div class="topic-hint" id="topic-hint">Hint: "Yes, I walk alone because..."</div>
+                    </div>
+
+                    <div class="topic-nav">
+                        <button class="nav-arrow-btn" onclick="prevQuestion()">&#8249;</button>
+                        <span class="topic-counter" id="topic-counter">1 / 8</span>
+                        <button class="nav-arrow-btn" onclick="nextQuestion()">&#8250;</button>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- PLAYER BAR -->
+    <div class="player-bar">
+        <div class="track-info">
+            <div class="track-art-small">💣</div>
+            <div class="track-text">
+                <div class="track-title">Boulevard of Broken Dreams</div>
+                <div class="track-artist">Green Day</div>
+            </div>
+            <div style="color: var(--gd-green); margin-left: 10px;">♥</div>
+        </div>
+
+        <div class="player-controls">
+            <div class="control-btns">
+                <svg width="16" height="16" fill="#b3b3b3" viewBox="0 0 16 16"><path d="M13 2.5a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-1 0V3a.5.5 0 0 1 .5-.5zm-5.71 5.92L3 4.5V11.5l4.29-3.92z"/></svg>
+                <button class="play-btn">
+                    <svg width="14" height="14" fill="#000" viewBox="0 0 16 16"><path d="M3 3l10 5-10 5z"/></svg>
+                </button>
+                <svg width="16" height="16" fill="#b3b3b3" viewBox="0 0 16 16"><path d="M3 2.5a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 1 0V3a.5.5 0 0 0-.5-.5zm5.71 5.92L13 4.5V11.5l-4.29-3.92z"/></svg>
+            </div>
+            <div class="progress-container">
+                <span>0:45</span>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <span>4:20</span>
+            </div>
+        </div>
+
+        <div style="width: 30%; display: flex; justify-content: flex-end;">
+            <svg width="20" height="20" fill="#b3b3b3" viewBox="0 0 16 16"><path d="M11 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg>
+        </div>
+    </div>
+
+    <script>
+        // --- NAVIGATION LOGIC ---
+        function showSection(id, element) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(element) element.classList.add('active');
+        }
+
+        // --- LYRICS LOGIC ---
+        let currentLine = 1;
+        function checkLyric(lineId, word, isCorrect) {
+            const gap = document.getElementById('gap-' + lineId);
+            const btns = gap.getElementsByTagName('button');
+            const feedback = document.getElementById('lyrics-feedback');
+
+            if(isCorrect) {
+                for(let btn of btns) {
+                    if(btn.innerText === word) btn.classList.add('correct');
+                    else btn.style.display = 'none';
+                }
+                feedback.innerText = "CORRECT! " + word;
+                setTimeout(() => {
+                    const nextLineId = lineId + 1;
+                    const nextLine = document.getElementById('line-' + nextLineId);
+                    if(nextLine) {
+                        nextLine.style.opacity = '1';
+                        nextLine.classList.add('active');
+                        const nextGap = document.getElementById('gap-' + (lineId+1));
+                        if(lineId === 1) { 
+                            document.getElementById('line-2').style.opacity = '1';
+                            setTimeout(() => {
+                                document.getElementById('line-3').style.opacity = '1';
+                                document.getElementById('line-3').classList.add('active');
+                                document.getElementById('gap-3').style.display = 'inline-block';
+                            }, 1000);
+                        } else if (nextGap) {
+                            nextGap.style.display = 'inline-block';
+                        }
+                    }
+                }, 800);
+            } else {
+                for(let btn of btns) {
+                    if(btn.innerText === word) {
+                        btn.classList.add('wrong');
+                        setTimeout(() => btn.classList.remove('wrong'), 500);
+                    }
+                }
+                feedback.innerText = "Try again! Listen to the beat...";
+            }
+        }
+
+        // --- SPEED DRILL ENGINE ---
+        const drillQuestions = [
+            { q: "I ____ alone.", a: "WALK", b: "WALKS", correct: "A", cat: "GRAMMAR" },
+            { q: "She ____ alone.", a: "WALK", b: "WALKS", correct: "B", cat: "GRAMMAR" },
+            { q: "My shadow ____.", a: "WALK", b: "WALKS", correct: "B", cat: "GRAMMAR (IT)" },
+            { q: "We ____ together.", a: "WALK", b: "WALKS", correct: "A", cat: "GRAMMAR" },
+            { q: "He ____ the way.", a: "KNOW", b: "KNOWS", correct: "B", cat: "GRAMMAR" },
+            { q: "They ____ fast.", a: "RUN", b: "RUNS", correct: "A", cat: "GRAMMAR" },
+            { q: "It ____ empty.", a: "FEEL", b: "FEELS", correct: "B", cat: "GRAMMAR" },
+            { q: "You ____ happy.", a: "LOOK", b: "LOOKS", correct: "A", cat: "GRAMMAR" },
+            { q: "The city ____.", a: "SLEEP", b: "SLEEPS", correct: "B", cat: "GRAMMAR" },
+            { q: "Green Day ____ music.", a: "PLAY", b: "PLAYS", correct: "B", cat: "GRAMMAR (IT)" },
+            { q: "I ____ know.", a: "DON'T", b: "DOESN'T", correct: "A", cat: "NEGATIVE" },
+            { q: "She ____ know.", a: "DON'T", b: "DOESN'T", correct: "B", cat: "NEGATIVE" },
+            { q: "It ____ matter.", a: "DON'T", b: "DOESN'T", correct: "B", cat: "NEGATIVE" },
+            { q: "We ____ care.", a: "DON'T", b: "DOESN'T", correct: "A", cat: "NEGATIVE" },
+            { q: "He ____ walk.", a: "DON'T", b: "DOESN'T", correct: "B", cat: "NEGATIVE" },
+            { q: "'Boulevard' is a...", a: "STREET", b: "CAR", correct: "A", cat: "VOCAB" },
+            { q: "'Lonely' means...", a: "HAPPY", b: "ALONE", correct: "B", cat: "VOCAB" },
+            { q: "'Empty' means...", a: "FULL", b: "NOTHING", correct: "B", cat: "VOCAB" },
+            { q: "'Shadow' is...", a: "DARK SHAPE", b: "LIGHT", correct: "A", cat: "VOCAB" },
+            { q: "My heart ____.", a: "BEAT", b: "BEATS", correct: "B", cat: "GRAMMAR" },
+            { q: "____ you walk?", a: "DO", b: "DOES", correct: "A", cat: "QUESTION" },
+            { q: "____ she walk?", a: "DO", b: "DOES", correct: "B", cat: "QUESTION" },
+            { q: "____ it go?", a: "DO", b: "DOES", correct: "B", cat: "QUESTION" },
+            { q: "____ they know?", a: "DO", b: "DOES", correct: "A", cat: "QUESTION" },
+            { q: "My heart ____ fast.", a: "BEAT", b: "BEATS", correct: "B", cat: "GRAMMAR" },
+            { q: "The road ____ long.", a: "IS", b: "ARE", correct: "A", cat: "VERB TO BE" },
+            { q: "I ____ a dream.", a: "HAVE", b: "HAS", correct: "A", cat: "GRAMMAR" },
+            { q: "She ____ a dream.", a: "HAVE", b: "HAS", correct: "B", cat: "GRAMMAR" },
+            { q: "Billie Joe ____.", a: "SING", b: "SINGS", correct: "B", cat: "GRAMMAR" },
+            { q: "The fans ____.", a: "SCREAM", b: "SCREAMS", correct: "A", cat: "GRAMMAR" }
+        ];
+
+        let drillIndex = 0;
+
+        function startDrills() {
+            document.getElementById('drill-start').style.display = 'none';
+            document.getElementById('drill-game').style.display = 'flex';
+            drillIndex = 0;
+            renderCard();
+        }
+
+        function renderCard() {
+            const stage = document.getElementById('card-stage');
+            stage.innerHTML = '';
+            
+            if(drillIndex >= drillQuestions.length) {
+                stage.innerHTML = `
+                    <div class="flash-card" style="text-align:center;">
+                        <h2>DRILL COMPLETE!</h2>
+                        <p>You rocked the session.</p>
+                        <button class="card-btn" style="margin-top:20px; background:var(--gd-green); color:black;" onclick="startDrills()">REPLAY</button>
+                    </div>`;
+                return;
+            }
+
+            const q = drillQuestions[drillIndex];
+            
+            const card = document.createElement('div');
+            card.className = 'flash-card enter';
+            card.id = 'active-card';
+            card.innerHTML = `
+                <div class="card-category">${q.cat}</div>
+                <div class="card-question">${q.q}</div>
+                
+                <div class="card-options" id="options-panel">
+                    <button class="card-btn" onclick="handleAnswer(this, 'A', '${q.correct}')">${q.a}</button>
+                    <button class="card-btn" onclick="handleAnswer(this, 'B', '${q.correct}')">${q.b}</button>
+                </div>
+
+                <div class="card-feedback-panel" id="feedback-panel">
+                    <div class="feedback-title" id="fb-title">AWESOME!</div>
+                    <div class="feedback-desc" id="fb-desc">That was correct.</div>
+                    <button class="next-btn" onclick="nextDrill()">NEXT QUESTION ></button>
+                </div>
+            `;
+            
+            stage.appendChild(card);
+            requestAnimationFrame(() => { card.classList.remove('enter'); });
+            updateProgress();
+        }
+
+        function handleAnswer(btn, choice, correct) {
+            const card = document.getElementById('active-card');
+            const options = document.getElementById('options-panel');
+            const feedback = document.getElementById('feedback-panel');
+            const fbTitle = document.getElementById('fb-title');
+            const fbDesc = document.getElementById('fb-desc');
+
+            options.style.display = 'none';
+            feedback.style.display = 'flex';
+
+            if(choice === correct) {
+                card.classList.add('success-state');
+                fbTitle.innerText = "EXCELLENT!";
+                fbTitle.style.color = "var(--gd-green)";
+                fbDesc.innerText = "You nailed it. Ready for the next one?";
+            } else {
+                card.classList.add('error-state');
+                fbTitle.innerText = "NOT QUITE...";
+                fbTitle.style.color = "var(--gd-red)";
+                fbDesc.innerText = "The correct answer was: " + (correct === 'A' ? drillQuestions[drillIndex].a : drillQuestions[drillIndex].b);
+            }
+        }
+
+        function nextDrill() {
+            const card = document.getElementById('active-card');
+            if(card.classList.contains('error-state')) card.classList.add('exit-left');
+            else card.classList.add('exit-right');
+            setTimeout(() => { drillIndex++; renderCard(); }, 300);
+        }
+
+        function updateProgress() {
+            const percent = ((drillIndex) / drillQuestions.length) * 100;
+            document.getElementById('drill-bar').style.width = percent + '%';
+            document.getElementById('score-display').innerText = (drillIndex + 1) + '/' + drillQuestions.length;
+        }
+
+        // --- DISCUSSION DECK LOGIC (Updated) ---
+        const speakingQuestions = [
+            { t: "Do you walk alone in your city?", h: "Hint: 'Yes, I walk alone because...' or 'No, I walk with...'" },
+            { t: "Is your city big or small?", h: "Hint: 'My city is very big/small. It has...'" },
+            { t: "Do you like the night or the day?", h: "Hint: 'I prefer the night because...'" },
+            { t: "What do you do in the morning?", h: "Hint: 'First I wake up, then I drink coffee...'" },
+            { t: "Does your best friend live near you?", h: "Hint: 'Yes, he/she lives near me.' (Remember 'S'!)" },
+            { t: "Do you feel lonely sometimes?", h: "Hint: 'I feel lonely when...'" },
+            { t: "Is there a 'Boulevard' in your city?", h: "Hint: 'Yes, there is a big street called...'" },
+            { t: "What time do you go to sleep?", h: "Hint: 'I go to sleep at...'" }
+        ];
+
+        let discussionIndex = 0;
+
+        function updateDiscussionCard() {
+            const q = speakingQuestions[discussionIndex];
+            const textEl = document.getElementById('topic-text');
+            const hintEl = document.getElementById('topic-hint');
+            const countEl = document.getElementById('topic-counter');
+            const labelEl = document.querySelector('.topic-label');
+            const card = document.getElementById('topic-card-display');
+
+            // Quick fade out
+            card.style.opacity = 0;
+            card.style.transform = "scale(0.95)";
+
+            setTimeout(() => {
+                textEl.innerText = q.t;
+                hintEl.innerText = q.h;
+                countEl.innerText = (discussionIndex + 1) + " / " + speakingQuestions.length;
+                labelEl.innerText = "Question " + (discussionIndex + 1);
+                
+                // Fade in
+                card.style.opacity = 1;
+                card.style.transform = "scale(1)";
+            }, 200);
+        }
+
+        function nextQuestion() {
+            if(discussionIndex < speakingQuestions.length - 1) {
+                discussionIndex++;
+                updateDiscussionCard();
+            } else {
+                // Loop back or stay? Let's loop.
+                discussionIndex = 0;
+                updateDiscussionCard();
+            }
+        }
+
+        function prevQuestion() {
+            if(discussionIndex > 0) {
+                discussionIndex--;
+                updateDiscussionCard();
+            }
+        }
+
+    </script>
+</body>
+</html>
